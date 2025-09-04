@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ping Pong Game - Mobile</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    body { background: #222; margin: 0; height: 100vh; overflow: hidden; }
+    canvas { background: #000; display: block; margin: auto; border: 2px solid #fff; touch-action: none; }
+  </style>
+</head>
+<body>
+  <canvas id="pong" width="600" height="400"></canvas>
+  <script>
+    const canvas = document.getElementById("pong");
+    const ctx = canvas.getContext("2d");
+    const paddleWidth = 10, paddleHeight = 100;
+    const player = { x: 10, y: canvas.height / 2 - paddleHeight / 2, speed: 6, dy: 0 };
+    const ai = { x: canvas.width - paddleWidth - 10, y: canvas.height / 2 - paddleHeight / 2, speed: 4 };
+    const ball = { x: canvas.width / 2, y: canvas.height / 2, size: 12, speed: 5, dx: 5, dy: 5 };
+    function drawRect(x, y, w, h, color) { ctx.fillStyle = color; ctx.fillRect(x, y, w, h);}
+    function drawBall(x, y, size, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, size / 2, 0, Math.PI * 2); ctx.fill();}
+    function drawNet() { for (let i = 0; i < canvas.height; i += 20) { drawRect(canvas.width / 2 - 1, i, 2, 10, "#fff"); } }
+    function drawScore() { ctx.fillStyle = "#fff"; ctx.font = "32px Arial"; ctx.fillText(player.score ?? 0, canvas.width / 4, 50); ctx.fillText(ai.score ?? 0, 3 * canvas.width / 4, 50);}
+    function resetBall() { ball.x = canvas.width / 2; ball.y = canvas.height / 2; ball.dx *= -1; ball.dy = Math.random() > 0.5 ? ball.speed : -ball.speed;}
+    function update() {
+      // Move player
+      player.y += player.dy;
+      if (player.y < 0) player.y = 0;
+      if (player.y + paddleHeight > canvas.height) player.y = canvas.height - paddleHeight;
+      // Move AI
+      if (ai.y + paddleHeight / 2 < ball.y) ai.y += ai.speed;
+      else if (ai.y + paddleHeight / 2 > ball.y) ai.y -= ai.speed;
+      if (ai.y < 0) ai.y = 0;
+      if (ai.y + paddleHeight > canvas.height) ai.y = canvas.height - paddleHeight;
+      // Move Ball
+      ball.x += ball.dx;
+      ball.y += ball.dy;
+      // Ball collision top/bottom
+      if (ball.y < 0 || ball.y + ball.size > canvas.height) ball.dy *= -1;
+      // Ball collision paddles
+      if (ball.x < player.x + paddleWidth && ball.y + ball.size > player.y && ball.y < player.y + paddleHeight) {
+        ball.dx *= -1.1; ball.x = player.x + paddleWidth;
+      } else if (ball.x + ball.size > ai.x && ball.y + ball.size > ai.y && ball.y < ai.y + paddleHeight) {
+        ball.dx *= -1.1; ball.x = ai.x - ball.size;
+      }
+      // Score
+      player.score ??= 0; ai.score ??= 0;
+      if (ball.x < 0) { ai.score++; resetBall();}
+      if (ball.x + ball.size > canvas.width) { player.score++; resetBall();}
+    }
+    function draw() {
+      drawRect(0, 0, canvas.width, canvas.height, "#000");
+      drawNet();
+      drawRect(player.x, player.y, paddleWidth, paddleHeight, "#fff");
+      drawRect(ai.x, ai.y, paddleWidth, paddleHeight, "#fff");
+      drawBall(ball.x, ball.y, ball.size, "#fff");
+      drawScore();
+    }
+    function gameLoop() { update(); draw(); requestAnimationFrame(gameLoop);}
+    // Mobile touch controls
+    let isTouching = false;
+    canvas.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      isTouching = true;
+      const touchY = e.touches[0].clientY - canvas.getBoundingClientRect().top;
+      if (touchY < canvas.height / 2) player.dy = -player.speed;
+      else player.dy = player.speed;
+    });
+    canvas.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+      if (!isTouching) return;
+      const touchY = e.touches[0].clientY - canvas.getBoundingClientRect().top;
+      if (touchY < canvas.height / 2) player.dy = -player.speed;
+      else player.dy = player.speed;
+    });
+    canvas.addEventListener("touchend", (e) => {
+      e.preventDefault();
+      isTouching = false;
+      player.dy = 0;
+    });
+    // Start game
+    gameLoop();
+  </script>
+</body>
+</html>
